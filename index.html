@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Video Player</title>
+    <!-- Favicon matching the custom logo -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'><rect width='100' height='70' rx='20' fill='%23FF0000'/><polygon points='40,20 70,35 40,50' fill='%23FFFFFF'/></svg>">
+    <!-- Bootstrap 6 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
+    <style>
+        :root {
+            --bs-focus-ring-color: #FF0000;
+        }
+    </style>
+</head>
+<body class="vh-100 d-flex flex-column">
+
+    <!-- Top input bar -->
+    <div class="p-3 border-bottom bg-2">
+        <input class="form-control form-control-sm" placeholder="Enter YouTube URL..." id="youtubeUrl"/>
+    </div>
+
+    <!-- Responsive video display area -->
+    <div class="d-flex flex-grow-1" id="videoContainer"></div>
+
+    <script>
+        const defaultTitle = 'YouTube Video Player';
+        const input = document.getElementById('youtubeUrl');
+        const container = document.getElementById('videoContainer');
+
+        // Watch for user input and embed video when a valid link is detected
+        input.addEventListener('input', (e) => {
+            const url = e.target.value.trim();
+            const videoId = extractVideoId(url);
+            if (videoId) {
+                // Lock input while iframe loads
+                input.disabled = true;
+                container.innerHTML = `<iframe class="w-100 h-100" src="https://www.youtube.com/embed/${videoId}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen onload="enableInput()"></iframe>`;
+                container.classList.remove('d-none');
+                fetchVideoTitle(videoId);
+            } else {
+                container.innerHTML = '';
+                container.classList.add('d-none');
+                document.title = defaultTitle;
+            }
+        });
+
+        // Re-enable input after video iframe has finished loading
+        function enableInput() {
+            input.disabled = false;
+        }
+
+        // Fetch video title via oEmbed to update browser tab title
+        async function fetchVideoTitle(videoId) {
+            try {
+                const response = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
+                const data = await response.json();
+                if (data.title) {
+                    document.title = `${data.title} - ${defaultTitle}`;
+                } else {
+                    document.title = defaultTitle;
+                }
+            } catch {
+                document.title = defaultTitle;
+            }
+        }
+
+        // Parse YouTube URL variants to extract the 11-character video ID
+        function extractVideoId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+    </script>
+
+    <!-- Bootstrap 6 JS Bundle with Popper -->
+    <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-+PW0IDVGGwmpaBQvcXY+W0BcpHpITFB3dSfSoGvDdHtLbrLpSbpGcvtQRM/BJpz+" crossorigin="anonymous"></script>
+</body>
+</html>
