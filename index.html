@@ -12,6 +12,10 @@
         :root {
             --bs-focus-ring-color: #FF0000;
         }
+        .video-wrapper {
+            aspect-ratio: 16 / 9;
+            width: 100%;
+        }
     </style>
 </head>
 <body class="vh-100 d-flex flex-column">
@@ -21,24 +25,28 @@
         <input class="form-control form-control-sm" placeholder="Enter YouTube URL..." id="youtubeUrl"/>
     </div>
 
-    <!-- Responsive video display area -->
-    <div class="d-flex flex-grow-1" id="videoContainer"></div>
+    <!-- Video display area filling the width of the page -->
+    <div class="d-flex flex-grow-1 w-100 overflow-hidden" id="videoContainer"></div>
 
     <script>
         const defaultTitle = 'YouTube Video Player';
         const input = document.getElementById('youtubeUrl');
         const container = document.getElementById('videoContainer');
 
+        let currentRequestId = 0;
+
         // Watch for user input and embed video when a valid link is detected
         input.addEventListener('input', (e) => {
             const url = e.target.value.trim();
             const videoId = extractVideoId(url);
+            currentRequestId++;
             if (videoId) {
+                const requestId = currentRequestId;
                 // Lock input while iframe loads
                 input.disabled = true;
-                container.innerHTML = `<iframe class="w-100 h-100" src="https://www.youtube.com/embed/${videoId}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen onload="enableInput()"></iframe>`;
+                container.innerHTML = `<div class="video-wrapper"><iframe class="w-100 h-100 border-0" src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen onload="enableInput()"></iframe></div>`;
                 container.classList.remove('d-none');
-                fetchVideoTitle(videoId);
+                fetchVideoTitle(videoId, requestId);
             } else {
                 container.innerHTML = '';
                 container.classList.add('d-none');
@@ -52,17 +60,20 @@
         }
 
         // Fetch video title via oEmbed to update browser tab title
-        async function fetchVideoTitle(videoId) {
+        async function fetchVideoTitle(videoId, requestId) {
             try {
                 const response = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`);
                 const data = await response.json();
+                if (requestId !== currentRequestId) return;
                 if (data.title) {
                     document.title = `${data.title} - ${defaultTitle}`;
                 } else {
                     document.title = defaultTitle;
                 }
             } catch {
-                document.title = defaultTitle;
+                if (requestId === currentRequestId) {
+                    document.title = defaultTitle;
+                }
             }
         }
 
